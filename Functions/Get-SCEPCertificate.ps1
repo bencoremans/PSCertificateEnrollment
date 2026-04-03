@@ -209,10 +209,18 @@ Function Get-SCEPCertificate {
         [Parameter(Mandatory=$False)]
         [ValidateNotNullOrEmpty()]
         [String]
-        $Suffix = "certsrv/mscep/mscep.dll"
+        $Suffix = "certsrv/mscep/mscep.dll",
+
+        [Parameter(Mandatory=$False)]
+        [Switch]
+        $VerboseLogging
     )
 
     begin  {
+
+        If ($VerboseLogging.IsPresent) {
+            $VerbosePreference = "Continue"
+        }
 
         # This hides the Status Indicators of the Invoke-WebRequest Calls later on
         $ProgressPreference = "SilentlyContinue"

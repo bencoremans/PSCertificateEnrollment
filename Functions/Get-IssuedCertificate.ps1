@@ -88,10 +88,20 @@ Function Get-IssuedCertificate {
             Mandatory=$False
             )]
         [String[]]
-        $RequestAttributes
+        $RequestAttributes,
+
+        [Parameter(Mandatory=$False)]
+        [Switch]
+        $VerboseLogging
     )
     
-    begin {}
+    begin {
+
+        If ($VerboseLogging.IsPresent) {
+            $VerbosePreference = "Continue"
+        }
+
+    }
 
     process {
 

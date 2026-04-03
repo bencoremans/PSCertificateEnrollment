@@ -26,10 +26,19 @@ Function Get-ESTCertificate {
         $Credential,
 
         [Switch]
-        $Reenroll
+        $Reenroll,
+
+        [Parameter(Mandatory=$False)]
+        [Switch]
+        $VerboseLogging
     )
 
     begin {
+
+        If ($VerboseLogging.IsPresent) {
+            $VerbosePreference = "Continue"
+        }
+
         
         # This hides the Status Indicators of the Invoke-WebRequest Calls later on
         $ProgressPreference = "SilentlyContinue"

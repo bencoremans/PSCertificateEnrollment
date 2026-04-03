@@ -1,5 +1,11 @@
 ﻿# Changelog for the PSCertificateEnrollment PowerShell Module
 
+## [Unreleased]
+
+- New `Get-CertificateTemplateList` Commandlet allows retrieving available Certificate Templates from a CA via EST (RFC 7030) or MS-WCCE protocols. Supports both EST `/csrattrs` endpoint and MS-XCEP SOAP-based template discovery.
+- Added `-VerboseLogging` switch parameter to `Get-SCEPCertificate`, `Get-ESTCertificate`, and `Get-IssuedCertificate` Commandlets for enhanced diagnostic output control.
+- `New-CertificateRequest` already supports P-384 and P-521 ECDSA curves via the `-KeyAlgorithm` parameter (values `ECDSA_P384` and `ECDSA_P521`).
+
 ## 1.0.11 (Jul 01, 2025)
 
 - New `Get-PGWYCertificate` Commandlet allows requesting certificates from [Nexus SmartID Certificate Manager](https://doc.nexusgroup.com/pub/certificate-manager-overview) and [Nexus Go](https://www.nexusgroup.com/solutions/online-services/) instances via the [Certificate Manager (CM) REST API](https://doc.nexusgroup.com/pub/certificate-manager-cm-rest-api).
