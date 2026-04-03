@@ -113,6 +113,13 @@
     .PARAMETER OcspNoRevocationCheck
     Adds the id-pkix-ocsp-nocheck extension to the certificate request.
 
+    .PARAMETER CustomExtension
+    Specifies one or more custom extensions to be included in the Certificate Request.
+    Each extension is a Hashtable with the following keys:
+    - Oid: The Object Identifier of the extension (required).
+    - Value: The BASE64-encoded DER data of the extension value (required).
+    - Critical: Whether the extension is marked as critical (optional, defaults to $False).
+
     .OUTPUTS
     System.String or System.Security.Cryptography.X509Certificates.X509Certificate.
     Either the BASE64-encoded Certificate Signing Request, or the Certificate as an Object.
@@ -384,7 +391,12 @@ Function New-CertificateRequest {
 
         [Parameter(Mandatory=$False)]
         [Switch]
-        $OcspNoRevocationCheck
+        $OcspNoRevocationCheck,
+
+        [Parameter(Mandatory=$False)]
+        [ValidateNotNull()]
+        [Hashtable[]]
+        $CustomExtension
     )
 
     begin {}
@@ -919,6 +931,41 @@ Function New-CertificateRequest {
                 $null
             )
             $CertificateRequestPkcs10.X509Extensions.Add($OcspNoRevocationCheckExtension)
+        }
+
+        # Set any Custom Extensions if specified as Argument
+        If ($CustomExtension) {
+
+            Foreach ($Extension in $CustomExtension) {
+
+                If (-not $Extension.Oid) {
+                    Write-Error -Message "CustomExtension entry is missing the required 'Oid' key."
+                    return
+                }
+
+                If (-not $Extension.Value) {
+                    Write-Error -Message "CustomExtension entry is missing the required 'Value' key (BASE64-encoded DER data)."
+                    return
+                }
+
+                $CustomExtensionObject = New-Object -ComObject X509Enrollment.CX509Extension
+                $CustomExtensionOid = New-Object -ComObject X509Enrollment.CObjectId
+                $CustomExtensionOid.InitializeFromValue($Extension.Oid)
+                $CustomExtensionObject.Critical = [Bool]$Extension.Critical
+                # https://msdn.microsoft.com/en-us/library/windows/desktop/aa378511(v=vs.85).aspx
+                $CustomExtensionObject.Initialize(
+                    $CustomExtensionOid,
+                    $EncodingType.XCN_CRYPT_STRING_BASE64,
+                    $Extension.Value
+                )
+
+                # Adding the Extension to the Certificate
+                $CertificateRequestPkcs10.X509Extensions.Add($CustomExtensionObject)
+                [void]([System.Runtime.Interopservices.Marshal]::ReleaseComObject($CustomExtensionObject))
+                [void]([System.Runtime.Interopservices.Marshal]::ReleaseComObject($CustomExtensionOid))
+
+            }
+
         }
 
         # Specifying the Hashing Algorithm to use for the Request / the Certificate

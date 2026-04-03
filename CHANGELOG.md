@@ -1,5 +1,9 @@
 ﻿# Changelog for the PSCertificateEnrollment PowerShell Module
 
+## [Unreleased]
+
+- `New-CertificateRequest` now supports a `-CustomExtension` argument which allows specifying one or more custom X.509 extensions as Hashtables with `Oid`, `Value` (BASE64-encoded DER data), and an optional `Critical` flag (defaults to `$False`). This enables adding arbitrary extensions to Certificate Requests and self-signed Certificates without requiring a dedicated helper function.
+
 ## 1.0.11 (Jul 01, 2025)
 
 - New `Get-PGWYCertificate` Commandlet allows requesting certificates from [Nexus SmartID Certificate Manager](https://doc.nexusgroup.com/pub/certificate-manager-overview) and [Nexus Go](https://www.nexusgroup.com/solutions/online-services/) instances via the [Certificate Manager (CM) REST API](https://doc.nexusgroup.com/pub/certificate-manager-cm-rest-api).
