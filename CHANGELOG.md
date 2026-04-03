@@ -1,5 +1,9 @@
 ﻿# Changelog for the PSCertificateEnrollment PowerShell Module
 
+## [Unreleased]
+
+- `Get-ESTCertificate`, `Get-SCEPCertificate` and `Get-IssuedCertificate` pipeline input support verified and confirmed working: all three cmdlets already accept pipeline input via `ValueFromPipeline=$True` on their primary request parameter (`-CertificateRequest` for EST/IssuedCertificate, `-SigningCert` for SCEP renewal) and use proper `begin`/`process`/`end` blocks, enabling bulk enrollment scenarios such as `$requests | Get-ESTCertificate -ComputerName ca.example.com`.
+
 ## 1.0.11 (Jul 01, 2025)
 
 - New `Get-PGWYCertificate` Commandlet allows requesting certificates from [Nexus SmartID Certificate Manager](https://doc.nexusgroup.com/pub/certificate-manager-overview) and [Nexus Go](https://www.nexusgroup.com/solutions/online-services/) instances via the [Certificate Manager (CM) REST API](https://doc.nexusgroup.com/pub/certificate-manager-cm-rest-api).
