@@ -1,5 +1,10 @@
 ﻿# Changelog for the PSCertificateEnrollment PowerShell Module
 
+## [Unreleased]
+
+- `Get-ESTCertificate` now supports the `-RenewWithCert` parameter for certificate renewal via the EST simplereenroll endpoint. When provided with an existing certificate, the PKCS#10 request is wrapped in a CMS SignedData structure and signed with the renewal certificate's private key to prove possession and authenticate the renewal request.
+- `Get-WSTEPResponse` now supports the `-RenewWithCert` parameter for certificate renewal via MS-WSTEP. When provided with an existing certificate, the RequestType is changed to "Renew" and the certificate is included as a RenewTarget in the SOAP request body for authentication.
+
 ## 1.0.11 (Jul 01, 2025)
 
 - New `Get-PGWYCertificate` Commandlet allows requesting certificates from [Nexus SmartID Certificate Manager](https://doc.nexusgroup.com/pub/certificate-manager-overview) and [Nexus Go](https://www.nexusgroup.com/solutions/online-services/) instances via the [Certificate Manager (CM) REST API](https://doc.nexusgroup.com/pub/certificate-manager-cm-rest-api).

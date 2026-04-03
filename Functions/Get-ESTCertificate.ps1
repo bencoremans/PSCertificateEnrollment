@@ -26,7 +26,11 @@ Function Get-ESTCertificate {
         $Credential,
 
         [Switch]
-        $Reenroll
+        $Reenroll,
+
+        [Parameter(Mandatory=$False)]
+        [System.Security.Cryptography.X509Certificates.X509Certificate2]
+        $RenewWithCert
     )
 
     begin {
@@ -56,7 +60,7 @@ Function Get-ESTCertificate {
         as specified in Section 3.6.
         #>
 
-        if ($Reenroll.IsPresent) {
+        if ($Reenroll.IsPresent -or $RenewWithCert) {
             $Operation = "simplereenroll"
         }
         else {
@@ -67,11 +71,45 @@ Function Get-ESTCertificate {
         RFC 7030 4.2.1
         When HTTPS POSTing to /simpleenroll, the client MUST include a Simple PKI Request as specified in CMC [RFC5272], Section 3.1 (i.e., a PKCS#10 Certification Request [RFC2986]).
         The HTTP content-type of "application/pkcs10" is used here. The format of the message is as specified in [RFC5967] with a Content-Transfer-Encoding of "base64" [RFC2045].
+        
+        For renewal requests with RenewWithCert, the PKCS#10 is wrapped in a CMS SignedData structure
+        signed by the existing certificate to prove possession and authenticate the renewal.
         #>
 
         $Headers = @{
             "Content-Type" = "application/pkcs10"
             "Content-Transfer-Encoding" = "base64"
+        }
+
+        $RequestBody = $CertificateRequest
+
+        # Wrap the PKCS#10 in CMS SignedData when renewing with an existing certificate
+        if ($RenewWithCert) {
+
+            if (-not $RenewWithCert.HasPrivateKey) {
+                Write-Error -Message "The RenewWithCert certificate must have a private key available."
+                return
+            }
+
+            Try {
+                $Pkcs10Bytes = [Convert]::FromBase64String($CertificateRequest)
+                $ContentInfo = New-Object -TypeName System.Security.Cryptography.Pkcs.ContentInfo
+                $ContentInfo.ContentType.Value = "1.2.840.113549.1.9.16.1.2" # id-ct PKCS7
+                $ContentInfo.Content = $Pkcs10Bytes
+
+                $SignedCms = New-Object -TypeName System.Security.Cryptography.Pkcs.SignedCms -ArgumentList $ContentInfo, $True
+                $CmsSigner = New-Object -TypeName System.Security.Cryptography.Pkcs.CmsSigner -ArgumentList $RenewWithCert
+
+                $SignedCms.ComputeSignature($CmsSigner, $False)
+
+                $RequestBody = [Convert]::ToBase64String($SignedCms.Encode())
+                $Headers["Content-Type"] = "application/pkcs7-mime; smime-type=certs-only"
+            }
+            Catch {
+                Write-Error -Message "Failed to sign the certificate request with RenewWithCert: $($PSItem.Exception.Message)"
+                return
+            }
+
         }
 
         if ($Password) {
@@ -92,7 +130,7 @@ Function Get-ESTCertificate {
 
         }
 
-        $Response = Invoke-WebRequest -Method POST -Uri "https://${ComputerName}:${Port}/${Suffix}/${Operation}" -Headers $Headers -Body $CertificateRequest -UseBasicParsing
+        $Response = Invoke-WebRequest -Method POST -Uri "https://${ComputerName}:${Port}/${Suffix}/${Operation}" -Headers $Headers -Body $RequestBody -UseBasicParsing
 
         <#
         RFC 7030 4.2.3

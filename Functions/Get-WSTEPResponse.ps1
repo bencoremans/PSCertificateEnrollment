@@ -32,7 +32,11 @@ Function Get-WSTEPResponse {
         [Parameter(Mandatory=$False)]
         [ValidateNotNullOrEmpty()]
         [String]
-        $Suffix = "Policy/Kerberos" #TODO
+        $Suffix = "Policy/Kerberos", #TODO
+
+        [Parameter(Mandatory=$False)]
+        [System.Security.Cryptography.X509Certificates.X509Certificate2]
+        $RenewWithCert
     )
 
     begin {
@@ -59,6 +63,23 @@ Function Get-WSTEPResponse {
             $AdditionalContext = [String]::Empty
         }
 
+        # Determine if this is a renewal or new request
+        $RequestType = "http://docs.oasis-open.org/ws-sx/ws-trust/200512/Issue"
+        $RenewTargetXml = [String]::Empty
+
+        if ($RenewWithCert) {
+
+            $RequestType = "http://docs.oasis-open.org/ws-sx/ws-trust/200512/Renew"
+            $RenewCertB64 = [Convert]::ToBase64String($RenewWithCert.RawData)
+
+            $RenewTargetXml = "<RenewTarget>
+                <SecurityTokenReference xmlns=`"http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd`">
+                    <BinarySecurityToken ValueType=`"http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-x509-token-profile-1.0#X509v3`" EncodingType=`"http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd#base64binary`" xmlns:u=`"http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-utility-1.0.xsd`" u:Id=`"uuid-renew-cert`">$RenewCertB64</BinarySecurityToken>
+                </SecurityTokenReference>
+            </RenewTarget>"
+
+        }
+
         $CertificateRequest = $CertificateRequest -replace "-----.*-----", "" -replace "`n","" -replace "`r",""
 
         $Body = "<s:Envelope xmlns:a=`"http://www.w3.org/2005/08/addressing`" xmlns:s=`"http://www.w3.org/2003/05/soap-envelope`">
@@ -70,8 +91,9 @@ Function Get-WSTEPResponse {
         <s:Body>
             <RequestSecurityToken PreferredLanguage=`"en-US`" xmlns=`"http://docs.oasis-open.org/ws-sx/ws-trust/200512`">
             <TokenType>http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-x509-token-profile-1.0#X509v3</TokenType>
-            <RequestType>http://docs.oasis-open.org/ws-sx/ws-trust/200512/Issue</RequestType>
+            <RequestType>$RequestType</RequestType>
             <BinarySecurityToken ValueType=`"http://schemas.microsoft.com/windows/pki/2009/01/enrollment#PKCS10`" EncodingType=`"http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd#base64binary`" a:Id=`"`" xmlns:a=`"http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-utility-1.0.xsd`" xmlns=`"http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd`">$CertificateRequest</BinarySecurityToken>
+            $RenewTargetXml
             <AdditionalContext xmlns=`"http://schemas.xmlsoap.org/ws/2006/12/authorization`">$AdditionalContext<ContextItem Name=`"ccm`"><Value>$(([System.Net.Dns]::GetHostByName($env:computerName)).HostName)</Value></ContextItem></AdditionalContext>
             </RequestSecurityToken>
         </s:Body>
