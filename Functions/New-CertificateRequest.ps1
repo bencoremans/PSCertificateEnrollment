@@ -34,6 +34,14 @@
     Specifies or more IP Addresses to be written into the Subject Alternative Name (SAN) Extension of the Certificate Request.
     May be left Empty if you specify a Subject, DnsName, Email or Upn instead.
 
+    .PARAMETER DirectoryName
+    Specifies one or more X.500 Directory Names to be written into the Subject Alternative Name (SAN) Extension of the Certificate Request.
+    May be left Empty if you specify a Subject, DnsName, Email, Upn or IP instead.
+
+    .PARAMETER RegisteredID
+    Specifies one or more Registered IDs (Object Identifiers) to be written into the Subject Alternative Name (SAN) Extension of the Certificate Request.
+    May be left Empty if you specify a Subject, DnsName, Email, Upn or IP instead.
+
     .PARAMETER Smime
     Specifies the S/MIME Capabilities the requestor supports.
 
@@ -229,6 +237,19 @@ Function New-CertificateRequest {
         [System.Net.IPAddress[]]
         $IP,
 
+        [Alias("X500Name")]
+        [Parameter(Mandatory=$False)]
+        [ValidateNotNullOrEmpty()]
+        [String[]]
+        $DirectoryName,
+
+        [Alias("OID")]
+        [Parameter(Mandatory=$False)]
+        [ValidateNotNullOrEmpty()]
+        [ValidatePattern("^([0-2])((\.0)|(\.[1-9][0-9]*))*$")]
+        [String[]]
+        $RegisteredID,
+
         [Alias("SmimeCapabilities")]
         [Parameter(Mandatory=$False)]
         [ValidateSet(
@@ -408,7 +429,7 @@ Function New-CertificateRequest {
             }
         }
 
-        If ((-not $Dns) -and (-not $Uri) -and (-not $Upn) -and (-not $Email) -and (-not $IP) -and (-not $Subject)) {
+        If ((-not $Dns) -and (-not $Uri) -and (-not $Upn) -and (-not $Email) -and (-not $IP) -and (-not $DirectoryName) -and (-not $RegisteredID) -and (-not $Subject)) {
             Write-Error -Message "You must provide an Identity, either in Form ob a Subject or Subject Alternative Name!"
             return
         }
@@ -722,7 +743,7 @@ Function New-CertificateRequest {
         }
 
         # Set the Subject Alternative Names Extension if specified as Argument
-        If ($Upn -or $Email -or $Dns -or $IP -or $Uri) {
+        If ($Upn -or $Email -or $Dns -or $IP -or $Uri -or $DirectoryName -or $RegisteredID) {
 
             # https://docs.microsoft.com/en-us/windows/win32/api/certenroll/nn-certenroll-ix509extensionalternativenames
             $SubjectAlternativeNamesExtension = New-Object -ComObject X509Enrollment.CX509ExtensionAlternativeNames
@@ -785,6 +806,30 @@ Function New-CertificateRequest {
                     $AlternativeNameType.XCN_CERT_ALT_NAME_IP_ADDRESS,
                     $EncodingType.XCN_CRYPT_STRING_BASE64,
                     [Convert]::ToBase64String($Entry.GetAddressBytes())
+                )
+                $Sans.Add($AlternativeNameObject)
+                [void]([System.Runtime.Interopservices.Marshal]::ReleaseComObject($AlternativeNameObject))
+
+            }
+
+            Foreach ($Entry in $DirectoryName) {
+
+                $AlternativeNameObject = New-Object -ComObject X509Enrollment.CAlternativeName
+                $AlternativeNameObject.InitializeFromString(
+                    $AlternativeNameType.XCN_CERT_ALT_NAME_DIRECTORY_NAME,
+                    $Entry
+                )
+                $Sans.Add($AlternativeNameObject)
+                [void]([System.Runtime.Interopservices.Marshal]::ReleaseComObject($AlternativeNameObject))
+
+            }
+
+            Foreach ($Entry in $RegisteredID) {
+
+                $AlternativeNameObject = New-Object -ComObject X509Enrollment.CAlternativeName
+                $AlternativeNameObject.InitializeFromString(
+                    $AlternativeNameType.XCN_CERT_ALT_NAME_REGISTERED_ID,
+                    $Entry
                 )
                 $Sans.Add($AlternativeNameObject)
                 [void]([System.Runtime.Interopservices.Marshal]::ReleaseComObject($AlternativeNameObject))
