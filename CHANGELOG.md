@@ -1,5 +1,11 @@
 ﻿# Changelog for the PSCertificateEnrollment PowerShell Module
 
+## [Unreleased]
+
+- New `Export-CertificateToPfx` Commandlet allows exporting certificates with private keys to PFX (PKCS#12) format, with optional password protection.
+- New `Export-CertificateToPem` Commandlet allows exporting certificates to PEM format (RFC 1421). Supports exporting private keys as PKCS#8 PEM when available.
+- New `Import-IssuedPfxCertificate` Commandlet allows importing PFX files into the certificate store with improved error handling compared to the native `Import-PfxCertificate` cmdlet. Supports both CurrentUser and LocalMachine stores with flexible store naming.
+
 ## 1.0.11 (Jul 01, 2025)
 
 - New `Get-PGWYCertificate` Commandlet allows requesting certificates from [Nexus SmartID Certificate Manager](https://doc.nexusgroup.com/pub/certificate-manager-overview) and [Nexus Go](https://www.nexusgroup.com/solutions/online-services/) instances via the [Certificate Manager (CM) REST API](https://doc.nexusgroup.com/pub/certificate-manager-cm-rest-api).
