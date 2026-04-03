@@ -1,5 +1,10 @@
 ﻿# Changelog for the PSCertificateEnrollment PowerShell Module
 
+## [Unreleased]
+
+- New `Test-CertificateRevocation` Commandlet checks whether a Certificate has been revoked via OCSP or CRL, using X509Chain with online revocation checking. Supports `-OcspOnly` and `-CrlOnly` switches. Returns a PSCustomObject with revocation status, method, reason, and timestamp.
+- New `Get-CertificateStatus` Commandlet returns a comprehensive status overview of a Certificate including validity, expiry, days until expiry, full chain status, and revocation information. Returns a PSCustomObject suitable for automated monitoring workflows.
+
 ## 1.0.11 (Jul 01, 2025)
 
 - New `Get-PGWYCertificate` Commandlet allows requesting certificates from [Nexus SmartID Certificate Manager](https://doc.nexusgroup.com/pub/certificate-manager-overview) and [Nexus Go](https://www.nexusgroup.com/solutions/online-services/) instances via the [Certificate Manager (CM) REST API](https://doc.nexusgroup.com/pub/certificate-manager-cm-rest-api).
